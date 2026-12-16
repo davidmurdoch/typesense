@@ -1203,23 +1203,10 @@ bool HttpServer::initialize_ssl_ctx(const char *cert_file, const char *key_file,
                                          "ECDHE-RSA-AES128-SHA256:ECDHE-RSA-AES256-SHA384:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384:"
                                          "DHE-RSA-AES128-SHA:DHE-RSA-AES256-SHA:DHE-RSA-AES128-SHA256:DHE-RSA-AES256-SHA256");
 
-    // Without this, DH and ECDH ciphers will be ignored by OpenSSL
-    int nid = NID_X9_62_prime256v1;
-    EC_KEY *key = EC_KEY_new_by_curve_name(nid);
-    if (key == nullptr) {
-        LOG(ERROR) << "Failed to create DH/ECDH.";
-        return -1;
-    }
-
-    SSL_CTX_set_tmp_ecdh(new_ctx, key);
-    EC_KEY_free(key);
-
     SSL_CTX_set_options(new_ctx, SSL_OP_NO_SSLv2);
     SSL_CTX_set_options(new_ctx, SSL_OP_NO_SSLv3);
     SSL_CTX_set_options(new_ctx, SSL_OP_NO_TLSv1);
     SSL_CTX_set_options(new_ctx, SSL_OP_NO_TLSv1_1);
-
-    SSL_CTX_set_options(new_ctx, SSL_OP_SINGLE_ECDH_USE);
 
     if (SSL_CTX_use_certificate_chain_file(new_ctx, cert_file) != 1) {
         LOG(ERROR) << "An error occurred while trying to load server certificate file: " << cert_file;

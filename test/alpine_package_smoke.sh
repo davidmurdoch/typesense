@@ -84,4 +84,28 @@ ready
 check_search
 rc-service --nodeps typesense stop
 if pid >/dev/null; then echo 'Typesense did not stop' >&2; exit 1; fi
+# Require hybrid key exchange before and after a live certificate reload.
+URL=https://127.0.0.1:8108
+cat >> /etc/typesense/typesense-server.ini <<'TLS'
+ssl-certificate = /etc/typesense/test.crt
+ssl-certificate-key = /etc/typesense/test.key
+ssl-refresh-interval-seconds = 3
+TLS
+install_cert() {
+    openssl req -x509 -noenc -days 1 -subj /CN=localhost "$@" \
+        -addext subjectAltName=IP:127.0.0.1 -addext basicConstraints=critical,CA:FALSE \
+        -keyout /tmp/test.key -out /tmp/test.crt
+    install -g typesense -m 640 /tmp/test.{key,crt} /etc/typesense/
+}
+hybrid_ready() {
+    ready --tlsv1.3 --curves X25519MLKEM768 --cacert /etc/typesense/test.crt
+}
+install_cert -newkey ec -pkeyopt ec_paramgen_curve:prime256v1
+rc-service --nodeps typesense start
+hybrid_ready
+tls_pid=$(pid)
+install_cert -newkey ML-DSA-87
+hybrid_ready
+test "$(pid)" = "$tls_pid"
+rc-service --nodeps typesense stop
 echo 'Signed APK installation, configuration preservation and OpenRC lifecycle checks passed.'

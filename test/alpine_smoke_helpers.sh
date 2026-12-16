@@ -3,7 +3,7 @@
 
 ready() {
   for ((attempt=0; attempt<120; attempt++)); do
-    if curl --silent --fail --max-time 1 "$URL/health" | jq -e '.ok == true' >/dev/null; then
+    if curl --silent --fail --max-time 1 "$@" "$URL/health" | jq -e '.ok == true' >/dev/null; then
       return
     fi
     sleep 0.25
